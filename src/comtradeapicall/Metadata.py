@@ -2,6 +2,7 @@ import pandas as pd
 import json
 from pandas import json_normalize
 import urllib3
+import requests
 
 
 def getMetadata(subscription_key, typeCode, freqCode, clCode, period, reporterCode, showHistory, proxy_url=None):
@@ -52,24 +53,24 @@ def _getMetadata(typeCode, freqCode, clCode, period, reporterCode, showHistory):
 
 def listReference(category=None, proxy_url=None):
     baseURL = 'https://comtradeapi.un.org/files/v1/app/reference/ListofReferences.json'
+    session = requests.Session()
     try:
         if proxy_url:
-            http = urllib3.ProxyManager(proxy_url=proxy_url)
-        else:
-            http = urllib3.PoolManager()
-        resp = http.request("GET", baseURL, timeout=120)
-        if resp.status != 200:
-            print(resp.data.decode('utf-8'))
+            session.proxies = {"http": proxy_url, "https": proxy_url}
+        resp = session.get(baseURL, timeout=120)
+        if resp.status_code != 200:
+            print(resp.text)
         else:
             resp.encoding = 'utf-8-sig'
-            jsonResult = json.loads(resp.data)
+            jsonResult = resp.json()
             df = json_normalize(jsonResult['results'])
             if category is not None:
                 return df.query("category=='" + category + "'")
             else:
                 return df
-    except urllib3.exceptions.RequestError as err:
-        print(f'Request error: {err}')
+    except requests.RequestException as err:
+        print(f"Request error: {err}")
+        raise
 
 
 def getReference(category, proxy_url=None):
@@ -80,21 +81,20 @@ def getReference(category, proxy_url=None):
         print('Error in looking up the file URI for', category)
     if baseURL != '':
         try:
+            session = requests.Session()
             if proxy_url:
-                http = urllib3.ProxyManager(proxy_url=proxy_url)
-            else:
-                http = urllib3.PoolManager()
-            resp = http.request("GET", baseURL, timeout=120)
-            if resp.status != 200:
-                print(resp.data.decode('utf-8'))
+                session.proxies = {"http": proxy_url, "https": proxy_url}
+            resp = session.get(baseURL, timeout=120)
+            if resp.status_code != 200:
+                print(resp.text)
             else:
                 resp.encoding = 'utf-8-sig'
-                jsonResult = json.loads(resp.data)
-                # Results contain the required data
+                jsonResult = resp.json()
                 df = json_normalize(jsonResult['results'])
                 return df
-        except urllib3.exceptions.RequestError as err:
-            print(f'Request error: {err}')
+        except requests.RequestException as err:
+            print(f"Request error: {err}")
+            raise
 
 
 def convertCountryIso3ToCode(countryIsoCode, proxy_url=None):
