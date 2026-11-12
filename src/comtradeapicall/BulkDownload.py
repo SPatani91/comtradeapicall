@@ -142,16 +142,22 @@ def bulkDownloadFile(
                                     print(
                                         f"Failed to download {file_url} after {max_retries} attempts"
                                     )
-                                    r.raise_for_status()
+                                    if r.status_code == 404:
+                                        print(
+                                            f"{file_url} not existing\nContinuing to download next files for {period}.."
+                                        )
+                                    else:
+                                        r.raise_for_status()
                                 else:
                                     time.sleep(60)
-                    print(fileName.replace(".gz", "") + " downloaded")
-                    download_path_gunzip = download_path.replace(".gz", ".txt")
-                    if decompress is True:
-                        with gzip.open(download_path, "rb") as f_in:
-                            with open(download_path_gunzip, "wb") as f_out:
-                                shutil.copyfileobj(f_in, f_out)
-                        os.remove(download_path)
+                    if r.status_code == 200:
+                        print(fileName.replace(".gz", "") + " downloaded")
+                        download_path_gunzip = download_path.replace(".gz", ".txt")
+                        if decompress is True:
+                            with gzip.open(download_path, "rb") as f_in:
+                                with open(download_path_gunzip, "wb") as f_out:
+                                    shutil.copyfileobj(f_in, f_out)
+                            os.remove(download_path)
                     i = i + 1
                 print("Total of " + str(i) + " file(s) downloaded")
     except requests.RequestException as err:
